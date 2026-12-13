@@ -1,529 +1,259 @@
-# 🗓 Nepali Date
+# 🗓 nepali-day-js
 
 [![npm version](https://img.shields.io/npm/v/nepali-day-js.svg?color=blue)](https://www.npmjs.com/package/nepali-day-js)
 [![license](https://img.shields.io/npm/l/nepali-day-js.svg?color=green)](./LICENSE.md)
 [![types](https://img.shields.io/badge/TypeScript-Ready-blue)](https://www.typescriptlang.org/)
 
-**Nepali Date** is a JavaScript/TypeScript library for working with the **Nepali calendar (Bikram Sambat - BS)**.  
-It provides seamless conversion between AD (Gregorian) and BS dates, along with flexible utilities for parsing, formatting, localization, and date manipulation.
+An immutable **Bikram Sambat (BS)** date library with a [dayjs](https://day.js.org/)-style API:
+AD ⇄ BS conversion, parsing, formatting, arithmetic, comparison, locales, fiscal years and Nepali
+number helpers. No dependencies; the browser build is ~38 KB minified.
 
----
+- **1900–2100 BS** (1843–2044 AD). The calendar table is shared with the PHP package
+  [`rohanadhikari/nepali-date`](https://github.com/rohanAdhikari1/NepalIDatePHP).
+- **Fast**: conversion is a table lookup, not a day-by-day loop.
+- **Immutable**: every operation returns a new instance.
 
-## 🚀 Features
+## Install
 
-- ✅ Initialize Nepali date from AD (Gregorian) date
-- ✅ Parse Nepali date from string
-- ✅ Add/subtract years, months, weeks, days, hours, and minutes
-- ✅ Compare dates (`isBefore`, `isAfter`, `isSame`)
-- ✅ Convert between Nepali and AD dates
-- ✅ Get localized month and weekday names (English & Nepali)
-- ✅ Validate dates for correctness
-- ✅ Fully typed for TypeScript
-
----
-
-## 💻 Installation
-
-```js
+```bash
 npm install nepali-day-js
 ```
 
-## 🧩 Usage
-
-### Initialize Nepali Date
-
-```ts
-import nepalidayjs from "nepali-day-js";
-
-// From current date
-const today = nepalidayjs();
-
-// From AD date
-const bsDate = nepalidayjs.fromAd(new Date("2025-10-03"));
-
-// From Nepali date string Please see the supported formats for string parsing
-const parsedDate = nepalidayjs("2082-06-16");
+```js
+import nepalidayjs from "nepali-day-js";          // ESM
+const nepalidayjs = require("nepali-day-js");      // CommonJS
 ```
 
-### Additional:
-
-You can also initialize a Nepali date directly by passing an object to the NepaliDate constructor.The object structure follows the NepaliDateProps interface:
-
-```ts
-interface NepaliDateProps {
-  year: number;
-  month: number;
-  day: number;
-  dayOfWeek?: number | null; // This will be auto-calculated if null or undefined
-  hour?: number;
-  minute?: number;
-  second?: number;
-  locale?: "en" | "np";
-}
+```html
+<script src="https://unpkg.com/nepali-day-js/dist/nepali-day-js.min.js"></script>
+<script>nepalidayjs().format("YYYY-MM-DD");</script>
 ```
 
-Example:
+## Quick tour
 
-```ts
-import { NepaliDate } from "nepali-date";
-const customDate = new NepaliDate({
-  year: 2082,
-  month: 6,
-  day: 16,
+```js
+const d = nepalidayjs("2082-06-16");
+
+d.format("dddd, D MMMM YYYY");          // "Thursday, 16 Ashwin 2082"
+d.locale("np").format("D MMMM YYYY");   // "१६ आश्विन २०८२"
+d.toAd();                               // Date: Thu Oct 02 2025
+nepalidayjs.fromAd(new Date());         // today in BS
+
+d.add(1, "month").endOf("month").format();   // "2082-07-30"
+d.diff("2082-01-01", "day");                 // 171
+d.isBetween("2082-06-01", "2082-06-30");     // true
+d.fiscalYearLabel();                         // "2082/83"
+```
+
+## Creating dates
+
+```js
+nepalidayjs();                                   // now (local time)
+nepalidayjs("2082-06-16 14:30");                 // BS string
+nepalidayjs("16 Ashwin 2082", "D MMMM YYYY");    // with a format
+nepalidayjs({ year: 2082, month: 6, day: 16 });  // BS parts
+nepalidayjs(new Date());                         // from an AD Date
+nepalidayjs(Date.now());                         // from a timestamp (ms)
+nepalidayjs(otherNepaliDate);                    // copy
+
+nepalidayjs.fromAd("2025-10-02");                // AD string, read as a local date
+nepalidayjs.nowInNepal();                        // Nepal wall clock (UTC+05:45), anywhere
+nepalidayjs.fromTimestamp(ms, 345);              // wall clock at a UTC offset in minutes
+nepalidayjs.tryParse("2082-13-01");              // null instead of throwing
+nepalidayjs.isValid("2082-06-32");               // false, never throws
+```
+
+Invalid or out-of-range dates throw a `RangeError` (`nepalidayjs("x")` throws
+`Invalid Date String`). `new NepaliDate({ year, month, day, hour?, minute?, second?, millisecond?, locale? })`
+works too.
+
+### Parsing without a format
+
+Devanagari digits are accepted everywhere. Separators: `-` `/` `.` or a space.
+
+| Shape | Examples |
+| --- | --- |
+| `YYYY-MM-DD` | `2082-06-16`, `2082/6/16`, `२०८२-०६-१६` |
+| `DD-MM-YYYY` | `16-06-2082`, `16.06.2082` |
+| `YYYYMMDD` | `20820616` |
+| + time | `2082-06-16 14:30`, `…T14:30:15`, `…14:30:15.250`, `… 2:30 PM` |
+
+### Parsing with a format
+
+Use any [format token](#formatting) except `Q X x Z`. Month and weekday names match English or
+Nepali, case-insensitively.
+
+```js
+nepalidayjs("१६ आश्विन २०८२", "D MMMM YYYY");
+nepalidayjs("06/16/82 2:05 pm", "MM/DD/YY h:mm a");   // YY -> 20YY
+```
+
+## Formatting
+
+```js
+d.format("YYYY-MM-DD [at] h:mm A");
+```
+
+| Token | Output | Token | Output |
+| --- | --- | --- | --- |
+| `YYYY` `YYY` `YY` | 2082, 082, 82 | `H` `HH` | 0-23, 00-23 |
+| `M` `MM` | 1-12, 01-12 | `h` `hh` | 1-12, 01-12 |
+| `MMM` `MMMM` | Asw, Ashwin | `m` `mm` | 0-59, 00-59 |
+| `D` `DD` | 1-32, 01-32 | `s` `ss` | 0-59, 00-59 |
+| `d` | 1-7 (Sunday = 1) | `SSS` | 000-999 |
+| `dd` | Thu | `A` `a` | AM PM, am pm |
+| `ddd` `dddd` | Thursday | `Q` | quarter 1-4 |
+| `[text]` | literal text | `X` `x` | Unix seconds, ms |
+| `\c` | literal character | `Z` `ZZ` | +05:45, +0545 (AD offset) |
+
+Digits follow the locale (`np` prints ०-९). `toString()` gives `YYYY-MM-DD HH:mm:ss`, `toJSON()`
+gives `YYYY-MM-DDTHH:mm:ss` (BS, ASCII digits), and `toISOString()` gives the AD instant in UTC.
+
+> `dd` and `ddd` keep their 0.0.x meanings (short / full weekday), unlike dayjs.
+
+## Get and set
+
+A unit method without an argument gets the value; with an argument it returns a **new** date.
+
+```js
+d.year();          d.year(2080);
+d.month();         d.month(12);       // 1-12 (not 0-11 like dayjs)
+d.date();          d.date(32);        // day of month; overflows into the next month
+d.day();                              // same as date() (0.0.x name)
+d.hour(); d.minute(); d.second(); d.millisecond();
+d.dayOfWeek();     // 1-7, Sunday = 1
+d.weekday();       // 0-6, Sunday = 0
+d.quarter();  d.dayOfYear();  d.daysInMonth();  d.daysInYear();
+d.get("month");  d.set("year", 2080);
+```
+
+Changing the year or month keeps the day inside the month: `nepalidayjs("2082-03-32").month(4)`
+gives `2082-04-31`.
+
+## Manipulation
+
+```js
+d.add(7, "day");  d.subtract(1, "year");  d.add(2, "w");  d.add(90, "minute");
+d.startOf("month");   d.endOf("week");    d.startOf("week", 1); // week starting Monday
+d.startOf("fiscalYear");  d.endOf("fiscalQuarter");
+```
+
+Units: `year` `quarter` `month` `week` `day` `hour` `minute` `second` `millisecond`, their plurals,
+and the short forms `y Q M w d D h m s ms`. Adding months or years clamps the day: Ashadh 32 plus one
+month is Shrawan 31.
+
+## Comparison and difference
+
+```js
+a.isBefore(b);  a.isAfter(b, "month");  a.isSame(b, "day");
+a.isSameOrBefore(b);  a.isSameOrAfter(b, "year");
+a.isBetween(from, to, "day", "[]");   // "()" default, "[]", "[)", "(]"
+a.isToday();  a.isWeekend();          // weekend = Saturday by default
+
+a.diff(b, "day");          // whole days, truncated
+a.diff(b, "month", true);  // fractional, calendar-aware
+nepalidayjs.min(a, b, c);  nepalidayjs.max(a, b);  list.sort(nepalidayjs.compare);
+```
+
+Comparisons use millisecond precision by default. Pass a unit such as `"day"` to ignore the time.
+
+## Conversion
+
+```js
+d.toAd();                     // JS Date (local time)
+d.toAdObject();               // { year: 2025, month: 10, day: 2 }
+d.valueOf();  d.unix();       // timestamps
+d.toObject();                 // { year, month, day, dayOfWeek, hour, minute, second, millisecond }
+d.toArray();                  // ["2082", "6", "16", "0", "0", "0"]  (digits localised)
+
+nepalidayjs.adToBs(2025, 10, 2);   // { year: 2082, month: 6, day: 16 }
+nepalidayjs.bsToAd(2082, 6, 16);   // { year: 2025, month: 10, day: 2 }
+```
+
+## Fiscal year
+
+The Nepali fiscal year runs from 1 Shrawan to the end of Ashadh.
+
+```js
+nepalidayjs("2082-03-15").fiscalYear();      // 2081
+nepalidayjs("2082-06-16").fiscalYearLabel(); // "2082/83" ("२०८२/८३" in np)
+nepalidayjs("2082-06-16").fiscalQuarter();   // 1 (Shrawan-Ashwin)
+```
+
+## Locales
+
+```js
+nepalidayjs.locale("np");            // global default for new dates
+d.locale("np");                      // copy with another locale ("ne" and "nep" are aliases)
+d.locale();                          // "np"
+
+nepalidayjs.months("np");            // ["बैशाख", …]
+nepalidayjs.weekdaysShort("en");     // ["Sun", …]   also monthsShort, weekdays, weekdaysMin
+
+// Register your own; missing fields come from the parent.
+nepalidayjs.registerLocale({ name: "np-latn", numerals: "latn" }, { parent: "np" });
+nepalidayjs("2082-06-16").locale("np-latn").format("D MMMM YYYY"); // "16 आश्विन 2082"
+```
+
+## Nepali numbers
+
+```js
+import { toNepaliDigits, toEnglishDigits, formatNepaliNumber, toCurrency, toWords } from "nepali-day-js";
+
+toNepaliDigits(2082);                 // "२०८२"
+toEnglishDigits("१२३");               // "123"
+formatNepaliNumber(1234567);          // "12,34,567"
+toCurrency(1234567);                  // "रू १२,३४,५६७"
+toWords(1234567.5);                   // "Twelve Lakh Thirty Four Thousand Five Hundred Sixty Seven Rupees and Fifty Paisa"
+toWords(150, { locale: "np" });       // "एक सय पचास रुपैंया"
+```
+
+These are also available from `nepali-day-js/numbers` and as `nepalidayjs.numbers`.
+
+## Plugins
+
+```js
+nepalidayjs.extend((option, NepaliDate, factory) => {
+  NepaliDate.prototype.isNewYear = function () {
+    return this.month() === 1 && this.date() === 1;
+  };
 });
-console.log(customDate.format()); // 2082-06-16
 ```
 
-**Note:**
-Do not manually pass the `dayOfWeek` unless you are certain it matches the year, month, and day.
-Leaving it blank or null ensures it is calculated correctly.
-
-## 🔤 Supported String Parsing Formats
-
-You can initialize a `NepaliDate` using a date string.  
-The following formats are supported:
-
-### Supported Date Formats
-
-| Format                                                    | Example      | Description       |
-| :-------------------------------------------------------- | :----------- | :---------------- |
-| `YYYY-MM-DD` / `YYYY/MM/DD` / `YYYY.MM.DD` / `YYYY MM DD` | `2082-06-16` | Year-first format |
-| `DD-MM-YYYY` / `DD/MM/YYYY` / `DD.MM.YYYY` / `DD MM YYYY` | `16-06-2082` | Day-first format  |
-
-### Supported Time Formats (optional)
-
-| Format     | Example    | Description                 |
-| :--------- | :--------- | :-------------------------- |
-| `HH:mm`    | `14:30`    | Hours and minutes           |
-| `HH:mm:ss` | `14:30:45` | Hours, minutes, and seconds |
-
-**Example:**
-
-```ts
-const d1 = nepalidayjs("2082-06-16");
-const d2 = nepalidayjs("2082/06/16");
-const d3 = nepalidayjs("2082.06.16 12:45");
-const d4 = nepalidayjs("2082 06 16 23:59:59");
-
-console.log(d1.toString());
-console.log(d3.toString());
-```
-
-## 📖 Conversion & Output Methods
-
-### `toObject()`
-
-Converts the NepaliDate instance into a plain JavaScript object.
-
-**Returns:**
-
-```ts
-{
-  year: number;
-  month: number;
-  day: number;
-  dayOfWeek: number;
-  hour: number;
-  minute: number;
-  second: number;
-}
-```
-
----
-
-### `toArray(withTime = true, withoutSecond = false, withDayOfWeek = false)`
-
-Converts the NepaliDate instance into an **array**.
-
-**Arguments:**
-
-- `withTime` _(boolean, optional, default: true)_ – include hour, minute, and second in the array.
-- `withoutSecond` _(boolean, optional, default: false)_ – if `true`, excludes seconds even when `withTime` is `true`.
-- `withDayOfWeek` _(boolean, optional, default: false)_ – if `true`, includes the `dayOfWeek` in the array.
-
-**Returns:**
-
-- `Array<string | number>` – ordered as `[year, month, day, dayOfWeek?, hour?, minute?, second?]` depending on the options.
-
----
-
-### `toString()`
-
-Converts the NepaliDate instance into a standard string.
-format: `YYYY-MM-DD HH:mm:ss`
-
-**Returns:**
-
-- `string` – formatted Nepali date string.
-
----
-
-### `toAd()`
-
-Converts the NepaliDate instance to its equivalent **Gregorian (AD)** date.
-
-**Returns:**
-
-- `date` – native JavaScript `Date` object in the Gregorian calendar.
-
----
-
-### `format(pattern?: string)`
-
-Formats the `NepaliDate` instance according to the provided pattern and locale-specific rules, and returns a string of the formatted date.
-
-- **Parameters**
-  - `pattern` _(optional)_: A string representing the desired date format.  
-    If no pattern is provided, it defaults to `YYYY-MM-DD`.
-
-- **Returns**
-  - `string`: The formatted date according to the given pattern and locale.
-
-**List of available formats**
-| Format | Output | Description |
-|--------|--------|-------------|
-| D | 1-32 | The day of the month |
-| DD | 01-32 | The day of the month, 2-digits |
-| M | 1-12 | The month, beginning at 1 |
-| MM | 01-12 | The month, 2-digits |
-| MMM | Bai-Cha | The abbreviated month name |
-| MMMM | Baisakh-Chaitra | The full month name |
-| YY | 82 | Two-digit year |
-| YYY | 082 | Last 3 digits of the year |
-| YYYY | 2082 | Four-digit year |
-| d | 1-7 | The day of the week, with Sunday as 1 |
-| dd | Sun-Sat | Short day name |
-| ddd | Sunday-Saturday| Full day name|
-| H | 0-23 | The hour, 24-hour clock |
-| HH | 00-23 | The hour, 24-hour clock, 2-digits |
-| h | 1-12 | The hour, 12-hour clock |
-| hh | 01-12 | The hour, 12-hour clock, 2-digits |
-| m | 0-59 | The minute |
-| mm | 00-59 | The minute, 2-digits |
-| s | 0-59 | The second |
-| ss | 00-59 | The second, 2-digits |
-| A | AM/PM | Ante meridiem / Post meridiem |
-
----
-
-### **Example**
-
-```ts
-import nepalidayjs from "nepali-date";
-const date = nepalidayjs("2082-06-16 14:30:45");
-
-// Convert to object
-console.log(date.toObject());
-// { year: 2082, month: 6, day: 16, hour: 14, minute: 30, second: 45 }
-
-// Default: includes time and seconds
-console.log(date.toArray());
-// ["2082", "06", "16", "14", "30", "45"]
-
-// Exclude seconds
-console.log(date.toArray(true, true));
-// ["2082", "06", "16", "14", "30"]
-
-// Include day of week
-console.log(date.toArray(true, false, true));
-// ["2082", "06", "16", "3", "14", "30", "45"]
-
-// Only date without time
-console.log(date.toArray(false));
-// ["2082", "06", "16"]
-
-// Convert to string
-console.log(date.toString());
-// "2082-06-16 14:30:45"
-
-// Convert to AD (Gregorian) date
-console.log(date.toAd());
-// Fri Oct 03 2025 14:30:45
-
-date.format(); // "2082-06-16" (default)
-date.format("DD/MM/YYYY"); // "16/06/2082"
-date.setLocale("np").format("MMMM D, YYYY"); // "आश्विन १६, २०८२"
-```
-
----
-
-## Setter
-
-Setter methods **update the current instance** of `NepaliDate` in place.  
-These methods modify the existing object rather than creating a new one.
-
-| Method                      | Parameters       | Description                                                    |
-| --------------------------- | ---------------- | -------------------------------------------------------------- |
-| `setYear(year: number)`     | `year: number`   | Sets the year of the current instance.                         |
-| `setMonth(month: number)`   | `month: number`  | Sets the month of the current instance.                        |
-| `setDay(day: number)`       | `day: number`    | Sets the day of the current instance.                          |
-| `setHour(hour: number)`     | `hour: number`   | Sets the hour (0–23) in the current instance.                  |
-| `setMinute(minute: number)` | `minute: number` | Sets the minute (0–59) in the current instance.                |
-| `setSecond(second: number)` | `second: number` | Sets the second (0–59) in the current instance.                |
-| `setLocale(value: string)`  | `value: string`  | Updates the locale (`"np"` or `"en"`) in the current instance. |
-
----
-
-## Getter
-
-Getter methods **retrieve values** from the current `NepaliDate` instance without modifying it.
-
-| Method          | Parameters | Returns  | Description                                             |
-| --------------- | ---------- | -------- | ------------------------------------------------------- |
-| `dayOfWeek()`   | None       | `number` | Returns the day of the week (0–6).                      |
-| `daysInMonth()` | None       | `number` | Returns the number of days in the current Nepali month. |
-| `getLocale()`   | None       | `string` | Returns the current locale.                             |
-
----
-
-## Setter/Getter
-
-These methods can act as [**getter**](#getter) or [**setter**](#setter) depending on whether a parameter is provided.  
-When a value is passed, a **new `NepaliDate` instance is returned** with the updated value, leaving the original instance unchanged. This avoids shallow copy issues and preserves immutability.
-
-| Method                    | Parameters        | Returns                  | Description                                                                 |
-| ------------------------- | ----------------- | ------------------------ | --------------------------------------------------------------------------- |
-| `year(year?: number)`     | `year?: number`   | `number` or `NepaliDate` | Gets the current year, or returns a new instance with the updated year.     |
-| `month(month?: number)`   | `month?: number`  | `number` or `NepaliDate` | Gets the current month, or returns a new instance with the updated month.   |
-| `day(day?: number)`       | `day?: number`    | `number` or `NepaliDate` | Gets the current day, or returns a new instance with the updated day.       |
-| `hour(hour?: number)`     | `hour?: number`   | `number` or `NepaliDate` | Gets the current hour, or returns a new instance with the updated hour.     |
-| `minute(minute?: number)` | `minute?: number` | `number` or `NepaliDate` | Gets the current minute, or returns a new instance with the updated minute. |
-| `second(second?: number)` | `second?: number` | `number` or `NepaliDate` | Gets the current second, or returns a new instance with the updated second. |
-
----
-
-### Notes
-
-- **Setter methods** modify the existing object.
-- **Getter methods** only read values and do not modify the object.
-- **Setter/Getter methods** return a **new instance** when a value is provided, preserving the original instance (deep copy).
-
----
-
-### Example
-
-```ts
-const date = nepalidayjs("2082-06-16 14:30:45");
-
-// Setter (mutates the instance)
-date.setYear(2081).setMonth(2).setDay(5);
-console.log(date.format("YYYY-MM-DD")); // "2081-02-05"
-
-// Getter (reads values)
-console.log(date.dayOfWeek()); // 7
-console.log(date.daysInMonth()); // 32
-
-// Setter/Getter (deep copy, immutable)
-const newDate = date.year(2082).month(3).day(10);
-console.log(newDate.format("YYYY-MM-DD")); // "2082-03-10"
-console.log(date.format("YYYY-MM-DD")); // "2081-02-05" (original unchanged)
-```
-
----
-
-## Manipulation Methods
-
-`NepaliDate` provides flexible methods to manipulate dates and times. Some methods **mutate the current instance**, while others **return a new instance** for immutability.
-
----
-
-## 1. Immutable Methods: `.add()` / `.subtract()`
-
-These methods **return a new `NepaliDate` instance**, leaving the original unchanged.
-
-```ts
-const date = nepalidayjs("2082-06-16 14:30:45");
-//Add
-const newDate = date.add(1, "year").add(2, "month");
-console.log(newDate.format()); // "2083-08-16"
-
-// Subtract
-const subtracted = date.subtract(5, "day");
-console.log(subtracted.format()); // "2082-06-11"
-```
-
-**Supported units**: `"year"`, `"month"`, `"week"`, `"day"`, `"hour"`, `"minute"`
-
----
-
-## 2. Mutable Shortcut Methods
-
-These methods update the current instance in place:
-
-- `addDays(days)`, `subDays(days)`
-- `addMonths(months)`, `subMonths(months)`
-- `addYears(years)`, `subYears(years)`
-- `addWeeks(weeks)`, `subWeeks(weeks)`
-- `addDay()`, `subDay()`, `addMonth()`, `subMonth()`, `addYear()`, `subYear()`, `addWeek()`, `subWeek()`
-
-```ts
-const date = nepalidayjs("2082-06-16");
-
-// Add 10 days
-date.addDays(10);
-console.log(date.format()); // "2082-06-26"
-
-// Subtract 1 month
-date.subMonth();
-console.log(date.format()); // "2082-05-26"
-
-// Add 3 year
-date.addYears(3);
-console.log(date.format()); // "2085-05-26"
-```
-
----
-
-## Comparison
-
-| Method     | Description                                                             |
-| :--------- | :---------------------------------------------------------------------- |
-| `isBefore` | Checks if Nepali date is before/less then given NepaliDate in parameter |
-| `isAfter`  | Checks if Nepali date is after/more then given NepaliDate in parameter  |
-| `isSame`   | Checks if Nepali date is similar given NepaliDate in parameter          |
-
-**Example:**
-
-```ts
-const date1 = nepalidayjs("2082-06-16");
-const date2 = nepalidayjs("2082-06-20");
-
-console.log(date1.isBefore(date2)); // true
-console.log(date2.isAfter(date1)); // true
-console.log(date1.isSame(date2)); // false
-```
-
----
-
-## Localization Functions
-
-These functions help retrieve **months, weekdays, and numbers/strings** according to the provided locale (`en` or `np`).
-
-- `localenumber(num, locale)` → Converts digits (`0–9`) into localized form. Works with both numbers and strings. Other symbols/letters remain unchanged.
-- `localeShortMonth(num, locale)` → Returns short month name.
-- `localeMonth(num, locale)` → Returns full month name.
-- `localeShortday(num, locale)` → Returns short weekday name.
-- `localeday(num, locale)` → Returns full weekday name.
-
-**Examples:**
-
-```ts
-import {
-  localenumber,
-  localeShortMonth,
-  localeMonth,
-  localeShortday,
-  localeday,
-} from "nepali-day-js/locale";
-// Number conversion
-localenumber(2025, "np"); // "२०२५"
-localenumber("Price 1500$", "np"); // "Price १५००$" (symbols unchanged)
-
-// Months
-localeShortMonth(1, "en"); // "Bai"
-localeShortMonth(1, "np"); // "बै"
-localeMonth(1, "en"); // "Baisakh"
-localeMonth(1, "np"); // "बैशाख"
-
-// Weekdays
-localeShortday(1, "en"); // "Sun"
-localeShortday(1, "np"); // "आइत"
-localeday(1, "en"); // "Sunday"
-localeday(1, "np"); // "आइतबार"
-```
-
----
-
-## 📅 Utility Methods
-
-### Full weekday names
+## Bounds
 
 ```js
-nepalidayjs.weekdays("np" | "en");
+nepalidayjs.minDate();  nepalidayjs.maxDate();   // 1900-01-01, 2100-12-31
+nepalidayjs.minYear();  nepalidayjs.maxYear();   // 1900, 2100
+nepalidayjs.daysInMonth(2082, 6);                // 31
+nepalidayjs.isValidDate(2082, 6, 32);            // false
 ```
 
-Returns an array of full weekday names (Sunday → Saturday) in the specified locale ("en" for English, "np" for Nepali Unicode).
+## Upgrading from 0.0.x
 
-### Short weekday names
+Most code keeps working. The differences:
 
-```js
-nepalidayjs.weekdaysShort("np" | "en");
+- **Range**: 1900–2100 BS (was 2000–2099), using the corrected table from the PHP package.
+- **Validation**: invalid dates throw a `RangeError` when created, instead of producing a broken instance.
+- **Comparison precision**: `isBefore`, `isAfter` and `isSame` compare to the millisecond by default (they ignored the time before). Pass `"day"` for the old behaviour.
+- **`add` / `subtract`** keep seconds, milliseconds and the locale, and handle every unit correctly. Year arithmetic and some `subtract` cases were wrong before.
+- **Format**: `H`, `h`, `m` and `s` are now unpadded, as documented (they were padded). `toString()` no longer appends AM/PM.
+- **`toObject()`** also returns `millisecond`.
+- **Numbers**: `nepalidayjs(123)` is read as a timestamp (it threw before).
+- **Package**: ships ESM, CommonJS and a browser bundle. `nepali-day-js/locale` still exports `localenumber`, `localeMonth`, `localeShortMonth`, `localeday` and `localeShortday`.
+- The mutating helpers (`setYear`, `addDays`, `subMonths` …) still mutate, but are deprecated in favour of the immutable API.
+
+## Development
+
+```bash
+npm install
+npm test           # vitest
+npm run build      # tsup -> dist/
 ```
 
-Returns an array of abbreviated weekday names (Sun → Sat) according to the locale.
-
-### Full month names
-
-```js
-nepalidayjs.months("np" | "en");
-```
-
-Returns all month names (Baisakh → Chaitra) in the chosen locale.
-
-### Short month names
-
-```js
-nepalidayjs.monthsShort("np" | "en");
-```
-
-Returns abbreviated month names (Ba → Ch) based on the locale.
-
-### Minimum supported date
-
-```js
-nepalidayjs.minDate(locale);
-```
-
-Returns the earliest valid Nepali date in the calendar for the given locale.
-
-### Maximum supported date
-
-```js
-nepalidayjs.maxDate(locale);
-```
-
-Returns the latest valid Nepali date available in the calendar for the locale.
-
-### Minimum supported year
-
-```js
-nepalidayjs.minYear();
-```
-
-Returns the first year supported by the Nepali date library.
-
-### Maximum supported year
-
-```js
-nepalidayjs.maxYear();
-```
-
-Returns the last year supported by the Nepali date library.
-
-## Pro Tip:
-
-You can also deep copy a `NepaliDate` object like this:
-
-```ts
-const date = nepalidayjs("2082-06-16 14:30:45");
-const newDate = nepalidayjs(date); // deep copy
-
-newDate.setYear(2080);
-
-console.log(date.format()); // "2082-06-16" (original unchanged)
-console.log(newDate.format()); // "2080-06-16" (copy updated)
-```
-
-## 📌 To-Do
-
-- [ ] Parse date using format
-- [ ] make isBefore, isAfter decision based/depending on unit.
-- [ ] utilities function to calculate difference between two BS dates depending on unit.
-
-## 👨‍💻 Credits
+## Credits
 
 - [Rohan Adhikari](https://github.com/rohanAdhikari1)
-<!-- - [All Contributors](../../contributors) -->
 
 ## License
 
