@@ -1,0 +1,24 @@
+{
+    "home": "index.md",
+    "nav": [
+        "installation.md",
+        { "group": "Basics", "pages": [
+            { "page": "creating-dates.md", "label": "Creating & parsing", "slug": "creating-dates" },
+            { "page": "formatting.md", "label": "Formatting", "slug": "formatting" },
+            { "page": "get-set.md", "label": "Get & set", "slug": "get-set" },
+            { "page": "manipulation.md", "label": "Manipulation", "slug": "manipulation" },
+            { "page": "comparison.md", "label": "Comparison & difference", "slug": "comparison" },
+            { "page": "conversion.md", "label": "AD ⇄ BS conversion", "slug": "conversion" }
+        ] },
+        { "group": "Features", "pages": [
+            { "page": "fiscal-year.md", "label": "Fiscal year", "slug": "fiscal-year" },
+            { "page": "locales.md", "label": "Locales", "slug": "locales" },
+            { "page": "nepali-numbers.md", "label": "Nepali numbers", "slug": "nepali-numbers" },
+            { "page": "plugins.md", "label": "Plugins", "slug": "plugins" },
+            { "page": "range.md", "label": "Supported range", "slug": "range" }
+        ] },
+        { "group": "Guides", "pages": [
+            { "page": "upgrading.md", "label": "Upgrading from 0.0.x", "slug": "upgrading" }
+        ] }
+    ]
+}
