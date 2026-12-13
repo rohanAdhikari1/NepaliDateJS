@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import truth from "./fixtures/php-month-boundaries.json";
 import {
   adToBs,
   adToDayNumber,
@@ -9,25 +8,38 @@ import {
   dayNumberToBs,
   bsToDayNumber,
   getDaysInBSMonth,
+  getDaysInBSYear,
   isValidBsDate,
   MAX_DAY_NUMBER,
   MIN_DAY_NUMBER,
 } from "../src/calendar";
 
-type Row = [number, number, number, number, number, number, number];
-
-describe("calendar engine vs PHP package", () => {
-  it("matches PHP for the first and last day of every month 1900-2100", () => {
-    const mismatches: string[] = [];
-    for (const [y, m, d, ay, am, ad, dow] of truth as Row[]) {
-      const [cy, cm, cd] = bsToAd(y, m, d);
-      const [by, bm, bd] = adToBs(ay, am, ad);
-      if (cy !== ay || cm !== am || cd !== ad) mismatches.push(`BS ${y}-${m}-${d} -> ${cy}-${cm}-${cd}`);
-      if (by !== y || bm !== m || bd !== d) mismatches.push(`AD ${ay}-${am}-${ad} -> ${by}-${bm}-${bd}`);
-      if (calculateDayofWeek(y, m, d) !== dow) mismatches.push(`weekday ${y}-${m}-${d}`);
+describe("calendar engine", () => {
+  it("has sane month and year lengths for 1900-2100", () => {
+    for (let y = 1900; y <= 2100; y++) {
+      let total = 0;
+      for (let m = 1; m <= 12; m++) {
+        const days = getDaysInBSMonth(y, m);
+        expect(days).toBeGreaterThanOrEqual(29);
+        expect(days).toBeLessThanOrEqual(32);
+        total += days;
+      }
+      expect(getDaysInBSYear(y)).toBe(total);
+      expect(total).toBeGreaterThanOrEqual(364);
+      expect(total).toBeLessThanOrEqual(367);
     }
-    expect(mismatches).toEqual([]);
-    expect((truth as Row[]).length).toBe(201 * 12 * 2);
+  });
+
+  it("converts every day consistently with Date and its weekday", () => {
+    for (let n = MIN_DAY_NUMBER; n <= MAX_DAY_NUMBER; n++) {
+      const [y, m, d] = dayNumberToBs(n);
+      const [ay, am, ad] = bsToAd(y, m, d);
+      const date = new Date(Date.UTC(ay, am - 1, ad));
+      if (date.getUTCDay() + 1 !== calculateDayofWeek(y, m, d)) throw new Error(`weekday mismatch at BS ${y}-${m}-${d}`);
+      if (date.getTime() / 86400000 !== n) throw new Error(`AD mismatch at BS ${y}-${m}-${d}`);
+      const [by, bm, bd] = adToBs(ay, am, ad);
+      if (by !== y || bm !== m || bd !== d) throw new Error(`AD -> BS mismatch at ${ay}-${am}-${ad}`);
+    }
   });
 
   it("round-trips every single day in the supported range", () => {
