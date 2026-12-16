@@ -2,7 +2,9 @@
 
 All notable changes to `nepali-day-js` will be documented in this file.
 
-## 1.0.0 - Unreleased
+## 1.0.1 - Unreleased
+
+First 1.x release. (1.0.0 was published and then removed from npm, so that version number cannot be reused.)
 
 ### Added
 - dayjs-style immutable API: `add`/`subtract` for every unit, `startOf`/`endOf`, `diff` (with fractional months), `isBetween`, `isSameOrBefore`/`isSameOrAfter`, `get`/`set`, unit getter/setters.

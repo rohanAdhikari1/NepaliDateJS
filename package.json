@@ -1,6 +1,6 @@
 {
   "name": "nepali-day-js",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Immutable Bikram Sambat (Nepali) date library with a dayjs-style API: AD/BS conversion, parsing, formatting, arithmetic, locales, fiscal year and Nepali numbers.",
   "keywords": [
     "nepali-date",
@@ -14,7 +14,7 @@
   ],
   "repository": {
     "type": "git",
-    "url": "https://github.com/rohanAdhikari1/NepaliDate"
+    "url": "git+https://github.com/rohanAdhikari1/NepaliDate.git"
   },
   "license": "MIT",
   "author": "Rohan Adhikari",
